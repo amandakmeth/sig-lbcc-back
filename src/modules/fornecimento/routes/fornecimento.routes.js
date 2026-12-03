@@ -22,10 +22,52 @@ import {
 } from '../controller/fornecimento.controller.js';
 
 import { authMiddleware } from '../../auth/middlewares/auth.middleware.js';
+import { consultarOrdens } from '../services/consulta-ordens.service.js';
+import { buscarOpcoes } from '../services/consulta-opcoes.service.js';
+import { toDateOnly } from '../services/prazo.utils.js';
 
 const router = express.Router();
 
 router.use(authMiddleware);
+
+router.get('/consulta/opcoes/:tipo', async (req, res) => {
+    if (!['admin', 'gestor', 'operador'].includes(req.user?.perfil)) {
+        return res.status(403).json({ erro: 'Sem permissão para consultar ordens.' });
+    }
+    const { tipo } = req.params;
+    const { busca = '', pagina = '1' } = req.query;
+    if (!['pacientes', 'fornecedores'].includes(tipo) || typeof busca !== 'string' || busca.length > 100 ||
+        typeof pagina !== 'string' || !/^[1-9]\d{0,5}$/.test(pagina)) {
+        return res.status(400).json({ erro: 'Parâmetros de busca inválidos.' });
+    }
+    try {
+        return res.json(await buscarOpcoes(tipo, busca, Number(pagina)));
+    } catch (error) {
+        console.error('Erro ao buscar opções:', error);
+        return res.status(500).json({ erro: 'Não foi possível buscar as opções.' });
+    }
+});
+
+router.get('/consulta/ordens', async (req, res) => {
+    if (!['admin', 'gestor', 'operador'].includes(req.user?.perfil)) {
+        return res.status(403).json({ erro: 'Sem permissão para consultar ordens.' });
+    }
+    const { inicio, fim, visao, status_prazo } = req.query;
+    if (Object.values(req.query).some((valor) => typeof valor !== 'string') ||
+        (inicio && (typeof inicio !== 'string' || toDateOnly(inicio) !== inicio)) ||
+        (fim && (typeof fim !== 'string' || toDateOnly(fim) !== fim)) ||
+        (inicio && fim && inicio > fim) ||
+        (visao && !['consulta', 'atencao'].includes(visao)) ||
+        (status_prazo && !['normal', 'proxima_expiracao', 'atrasada'].includes(status_prazo))) {
+        return res.status(400).json({ erro: 'Filtros inválidos.' });
+    }
+    try {
+        return res.json(await consultarOrdens(req.query, visao === 'atencao'));
+    } catch (error) {
+        console.error('Erro ao consultar ordens:', error);
+        return res.status(500).json({ erro: 'Não foi possível consultar as ordens.' });
+    }
+});
 
 /**
  * @swagger
