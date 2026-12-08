@@ -1,4 +1,5 @@
-export default {
+﻿export default {
     testEnvironment: 'node',
-    testTimeout: 30000
+    testTimeout: 30000,
+    setupFiles: ['<rootDir>/tests/setup-env.js']
 }

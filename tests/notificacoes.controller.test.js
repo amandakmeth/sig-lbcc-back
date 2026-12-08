@@ -43,10 +43,14 @@ describe('central de notificacoes', () => {
 
         expect(res.statusCode).toBe(200)
         expect(service.listarNotificacoes).toHaveBeenCalledWith({
-            destinatarioId: 'gestor-1',
-            apenasNaoLidas: true,
-            incluirArquivadas: false
-        })
+    destinatarioId: 'gestor-1',
+    apenasNaoLidas: true,
+    incluirArquivadas: false,
+    dataInicio: null,
+    dataFim: null,
+    tipo: null,
+    situacao: 'todas'
+})
     })
 
     it('nao permite operar uma notificacao que nao pertence ao usuario', async () => {

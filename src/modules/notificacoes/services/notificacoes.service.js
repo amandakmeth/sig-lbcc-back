@@ -62,10 +62,15 @@ export async function criarNotificacaoInterna({
         .maybeSingle()
 }
 
+
 export async function listarNotificacoes({
     destinatarioId,
     apenasNaoLidas = false,
-    incluirArquivadas = false
+    incluirArquivadas = false,
+    dataInicio = null,
+    dataFim = null,
+    tipo = null,
+    situacao = 'todas'
 }) {
     let query = supabase
         .from('notificacoes_internas')
@@ -73,11 +78,37 @@ export async function listarNotificacoes({
         .eq('destinatario_id', destinatarioId)
         .order('created_at', { ascending: false })
 
-    if (!incluirArquivadas) query = query.is('arquivada_em', null)
-    if (apenasNaoLidas) query = query.is('lida_em', null)
+    if (!incluirArquivadas) {
+        query = query.is('arquivada_em', null)
+    }
+
+    if (dataInicio) {
+        query = query.gte('created_at', `${dataInicio}T00:00:00.000Z`)
+    }
+
+    if (dataFim) {
+        const dataLimiteExclusiva = new Date(`${dataFim}T00:00:00.000Z`)
+        dataLimiteExclusiva.setUTCDate(dataLimiteExclusiva.getUTCDate() + 1)
+
+        query = query.lt(
+            'created_at',
+            dataLimiteExclusiva.toISOString()
+        )
+    }
+
+    if (tipo) {
+        query = query.eq('tipo', tipo)
+    }
+
+    if (situacao === 'lida') {
+        query = query.not('lida_em', 'is', null)
+    } else if (situacao === 'nao_lida' || apenasNaoLidas) {
+        query = query.is('lida_em', null)
+    }
 
     return await query
 }
+
 
 async function obterNotificacaoDoDestinatario(id, destinatarioId) {
     return await supabase
